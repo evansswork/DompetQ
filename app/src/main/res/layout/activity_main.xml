@@ -1,110 +1,210 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F9F6FA"
-    android:orientation="vertical">
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="24dp"
-        android:layout_marginEnd="24dp"
-        android:fontFamily="sans-serif-medium"
-        android:text="DompetQ"
-        android:textColor="#302438"
-        android:textSize="30sp" />
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="20dp"
-        android:layout_marginEnd="24dp"
-        android:baselineAligned="false"
-        android:orientation="horizontal">
+        android:focusableInTouchMode="true"
+        android:orientation="vertical"
+        android:padding="20dp">
 
-        <Button
-            android:id="@+id/btnIncome"
-            android:layout_width="0dp"
+        <TextView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:text="DompetQ"
+            android:textColor="#302438"
+            android:textSize="28sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="#EDE4F0"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Saldo saat ini"
+                android:textColor="#4E3959"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvBalance"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="#302438"
+                android:textSize="28sp" />
+
+            <TextView
+                android:id="@+id/tvDashboardMonth"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="#4E3959"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvDashboardIncome"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="#302438"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvDashboardExpense"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="#302438"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnIncome"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="#62486D"
+                android:minHeight="48dp"
+                android:text="+ Masuk"
+                android:textAllCaps="false"
+                android:textColor="#FFFAFF" />
+
+            <Button
+                android:id="@+id/btnExpense"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="#62486D"
+                android:minHeight="48dp"
+                android:text="+ Keluar"
+                android:textAllCaps="false"
+                android:textColor="#FFFAFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnCategories"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="#EDE4F0"
+                android:minHeight="48dp"
+                android:text="Kategori"
+                android:textAllCaps="false"
+                android:textColor="#4E3959" />
+
+            <Button
+                android:id="@+id/btnReport"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="#EDE4F0"
+                android:minHeight="48dp"
+                android:text="Laporan bulanan"
+                android:textAllCaps="false"
+                android:textColor="#4E3959" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="Transaksi"
+            android:textColor="#302438"
+            android:textSize="20sp" />
+
+        <EditText
+            android:id="@+id/etSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:backgroundTint="#62486D"
-            android:minHeight="52dp"
-            android:text="+ Masuk"
-            android:textAllCaps="false"
-            android:textColor="#FFFAFF"
+            android:hint="Cari nama atau kategori"
+            android:inputType="text"
+            android:minHeight="48dp"
+            android:maxLines="1"
+            android:textColor="#302438"
+            android:textColorHint="#62486D"
             android:textSize="15sp" />
 
-        <Button
-            android:id="@+id/btnExpense"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:backgroundTint="#62486D"
-            android:minHeight="52dp"
-            android:text="+ Keluar"
-            android:textAllCaps="false"
-            android:textColor="#FFFAFF"
-            android:textSize="15sp" />
-    </LinearLayout>
+            android:layout_marginBottom="8dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/btnCategories"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginEnd="24dp"
-        android:backgroundTint="#EDE4F0"
-        android:minHeight="48dp"
-        android:text="Kelola kategori"
-        android:textAllCaps="false"
-        android:textColor="#4E3959"
-        android:textSize="14sp" />
+            <Button
+                android:id="@+id/btnFilter"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="#EDE4F0"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minHeight="48dp"
+                android:text="Filter"
+                android:textAllCaps="false"
+                android:textColor="#4E3959" />
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="28dp"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="12dp"
-        android:fontFamily="sans-serif-medium"
-        android:text="Transaksi"
-        android:textColor="#302438"
-        android:textSize="20sp" />
+            <Button
+                android:id="@+id/btnSort"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:backgroundTint="#EDE4F0"
+                android:minHeight="48dp"
+                android:text="Terbaru"
+                android:textAllCaps="false"
+                android:textColor="#4E3959" />
+        </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvEmpty"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
-        android:background="#F1EAF3"
-        android:gravity="center"
-        android:padding="20dp"
-        android:text="Belum ada transaksi."
-        android:textColor="#62486D"
-        android:textSize="14sp" />
-
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="20dp">
+        <TextView
+            android:id="@+id/tvEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#F1EAF3"
+            android:gravity="center"
+            android:padding="16dp"
+            android:text="Belum ada transaksi."
+            android:textColor="#62486D"
+            android:textSize="14sp" />
 
         <LinearLayout
             android:id="@+id/transactionList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
-    </ScrollView>
-</LinearLayout>
+    </LinearLayout>
+</ScrollView>

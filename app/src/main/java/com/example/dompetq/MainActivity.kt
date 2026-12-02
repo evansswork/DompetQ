@@ -11,21 +11,48 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import com.example.dompetq.databinding.ActivityMainBinding
 import com.example.dompetq.databinding.ItemTransactionBinding
+import java.math.BigInteger
 import java.text.NumberFormat
 import java.time.LocalDate
+import java.time.Month
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
+
+    private data class Totals(
+        val income: BigInteger,
+        val expense: BigInteger
+    ) {
+        val balance: BigInteger
+            get() = income - expense
+    }
+
+    private data class TransactionFilter(
+        val label: String,
+        val type: TransactionType? = null,
+        val categoryId: String? = null
+    )
+
+    private enum class TransactionSort(val label: String) {
+        NEWEST("Terbaru"),
+        OLDEST("Terlama"),
+        HIGHEST("Nominal terbesar"),
+        LOWEST("Nominal terkecil")
+    }
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var store: FinanceStore
@@ -33,7 +60,12 @@ class MainActivity : ComponentActivity() {
 
     private val locale = Locale.forLanguageTag("id-ID")
     private val dateFormat = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+    private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
     private val rupiahFormat = NumberFormat.getIntegerInstance(locale)
+
+    private val allTransactions = TransactionFilter("Semua transaksi")
+    private var selectedFilter = allTransactions
+    private var selectedSort = TransactionSort.NEWEST
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,30 +90,114 @@ class MainActivity : ComponentActivity() {
         binding.btnExpense.setOnClickListener {
             showTransactionForm(TransactionType.EXPENSE)
         }
+        binding.btnReport.setOnClickListener { showMonthlyReportForm() }
+        binding.btnFilter.setOnClickListener { showTransactionFilter() }
+        binding.btnSort.setOnClickListener { showTransactionSort() }
+        binding.etSearch.doAfterTextChanged { renderTransactions() }
 
         renderTransactions()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderDashboard()
     }
 
     private fun saveData(updated: FinanceData) {
         store.save(updated)
         data = updated
+        renderDashboard()
         renderTransactions()
+    }
+
+    private fun calculateTotals(
+        period: YearMonth? = null,
+        throughDate: LocalDate? = null
+    ): Totals {
+        val categoryTypes = data.categories.associate { it.id to it.type }
+        var income = BigInteger.ZERO
+        var expense = BigInteger.ZERO
+
+        for (transaction in data.transactions) {
+            val date = LocalDate.parse(transaction.date)
+            if (period != null && YearMonth.from(date) != period) continue
+            if (throughDate != null && date.isAfter(throughDate)) continue
+
+            val amount = BigInteger.valueOf(transaction.amount)
+            when (categoryTypes[transaction.categoryId]) {
+                TransactionType.INCOME -> income += amount
+                TransactionType.EXPENSE -> expense += amount
+                null -> Unit
+            }
+        }
+
+        return Totals(income, expense)
+    }
+
+    private fun formatRupiah(amount: BigInteger): String {
+        val sign = if (amount.signum() < 0) "−" else ""
+        return "${sign}Rp${rupiahFormat.format(amount.abs())}"
+    }
+
+    private fun renderDashboard() {
+        val today = LocalDate.now()
+        val period = YearMonth.from(today)
+        val monthly = calculateTotals(period = period)
+        val current = calculateTotals(throughDate = today)
+
+        binding.tvBalance.text = formatRupiah(current.balance)
+        binding.tvDashboardMonth.text = period.format(monthFormat)
+        binding.tvDashboardIncome.text = "Pemasukan  ${formatRupiah(monthly.income)}"
+        binding.tvDashboardExpense.text = "Pengeluaran  ${formatRupiah(monthly.expense)}"
     }
 
     private fun renderTransactions() {
         val categories = data.categories.associateBy { it.id }
-        val transactions = data.transactions.asReversed().sortedByDescending { it.date }
+        val query = binding.etSearch.text.toString().trim()
+
+        selectedFilter.categoryId?.let { id ->
+            val category = categories[id]
+            selectedFilter = if (category == null) {
+                allTransactions
+            } else {
+                selectedFilter.copy(label = "${category.type.label} · ${category.name}")
+            }
+        }
+
+        val filter = selectedFilter
+        binding.btnFilter.text = if (filter.type == null) "Filter" else filter.label
+        binding.btnSort.text = selectedSort.label
+
+        val matches = data.transactions.asReversed().filter { transaction ->
+            val category = categories[transaction.categoryId] ?: return@filter false
+            val matchesQuery = transaction.name.contains(query, ignoreCase = true) ||
+                    category.name.contains(query, ignoreCase = true)
+            val matchesType = filter.type == null || category.type == filter.type
+            val matchesCategory = filter.categoryId == null || category.id == filter.categoryId
+
+            matchesQuery && matchesType && matchesCategory
+        }
+
+        val transactions = when (selectedSort) {
+            TransactionSort.NEWEST -> matches.sortedByDescending { it.date }
+            TransactionSort.OLDEST -> matches.sortedBy { it.date }
+            TransactionSort.HIGHEST -> matches.sortedByDescending { it.amount }
+            TransactionSort.LOWEST -> matches.sortedBy { it.amount }
+        }
 
         binding.transactionList.removeAllViews()
         binding.tvEmpty.isVisible = transactions.isEmpty()
+        binding.tvEmpty.text = if (data.transactions.isEmpty()) {
+            "Belum ada transaksi."
+        } else {
+            "Tidak ada transaksi yang cocok."
+        }
 
         for (transaction in transactions) {
             val category = categories.getValue(transaction.categoryId)
-            val isIncome = category.type == TransactionType.INCOME
-            val sign = if (isIncome) "+" else "−"
-            val color = "#62486D"
+            val sign = if (category.type == TransactionType.INCOME) "+" else "−"
+            val amount = formatRupiah(BigInteger.valueOf(transaction.amount))
             val date = LocalDate.parse(transaction.date).format(dateFormat)
-
             val row = ItemTransactionBinding.inflate(
                 layoutInflater,
                 binding.transactionList,
@@ -90,8 +206,8 @@ class MainActivity : ComponentActivity() {
 
             row.tvName.text = transaction.name
             row.tvDetail.text = "${category.name} · $date"
-            row.tvAmount.text = "${sign}Rp${rupiahFormat.format(transaction.amount)}"
-            row.tvAmount.setTextColor(Color.parseColor(color))
+            row.tvAmount.text = "$sign$amount"
+            row.tvAmount.setTextColor(Color.parseColor("#62486D"))
             row.btnActions.contentDescription = "Aksi ${transaction.name}"
             row.btnActions.setOnClickListener {
                 showTransactionActions(transaction, category.type)
@@ -99,6 +215,121 @@ class MainActivity : ComponentActivity() {
 
             binding.transactionList.addView(row.root)
         }
+    }
+
+    private fun showTransactionFilter() {
+        val filters = mutableListOf(
+            allTransactions,
+            TransactionFilter("Pemasukan", type = TransactionType.INCOME),
+            TransactionFilter("Pengeluaran", type = TransactionType.EXPENSE)
+        )
+
+        for (category in data.categories.sortedBy { it.name.lowercase(locale) }) {
+            filters.add(
+                TransactionFilter(
+                    label = "${category.type.label} · ${category.name}",
+                    type = category.type,
+                    categoryId = category.id
+                )
+            )
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Filter transaksi")
+            .setSingleChoiceItems(
+                filters.map { it.label }.toTypedArray(),
+                filters.indexOf(selectedFilter)
+            ) { dialog, index ->
+                selectedFilter = filters[index]
+                dialog.dismiss()
+                renderTransactions()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun showTransactionSort() {
+        val options = TransactionSort.values()
+
+        AlertDialog.Builder(this)
+            .setTitle("Urutkan transaksi")
+            .setSingleChoiceItems(
+                options.map { it.label }.toTypedArray(),
+                selectedSort.ordinal
+            ) { dialog, index ->
+                selectedSort = options[index]
+                dialog.dismiss()
+                renderTransactions()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun showMonthlyReportForm(initialPeriod: YearMonth = YearMonth.now()) {
+        val months = Month.values().map { it.getDisplayName(TextStyle.FULL, locale) }
+        val monthLabel = TextView(this).apply { text = "Bulan" }
+
+        val monthInput = Spinner(this).apply {
+            contentDescription = "Bulan laporan"
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_item,
+                months
+            ).also {
+                it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            setSelection(initialPeriod.monthValue - 1)
+        }
+
+        val yearInput = EditText(this).apply {
+            hint = "Tahun"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setSingleLine()
+            setText(initialPeriod.year.toString())
+        }
+
+        var selectedPeriod = initialPeriod
+
+        showForm(
+            title = "Periode laporan",
+            form = formLayout().apply {
+                addView(monthLabel)
+                addView(monthInput)
+                addView(yearInput)
+            },
+            buttonLabel = "Lihat laporan",
+            onSave = save@{
+                val year = yearInput.text.toString().trim().toIntOrNull()
+                if (year == null || year !in 1..9999) {
+                    yearInput.error = "Masukkan tahun yang valid."
+                    return@save false
+                }
+
+                val month = monthInput.selectedItemPosition + 1
+                if (month !in 1..12) return@save false
+
+                selectedPeriod = YearMonth.of(year, month)
+                true
+            },
+            onSaved = { showMonthlyReport(selectedPeriod) }
+        )
+    }
+
+    private fun showMonthlyReport(period: YearMonth) {
+        val totals = calculateTotals(period = period)
+        val summary = """
+            Pemasukan  ${formatRupiah(totals.income)}
+            Pengeluaran  ${formatRupiah(totals.expense)}
+
+            Selisih  ${formatRupiah(totals.balance)}
+        """.trimIndent()
+
+        AlertDialog.Builder(this)
+            .setTitle(period.format(monthFormat))
+            .setMessage(summary)
+            .setNeutralButton("Ubah periode") { _, _ -> showMonthlyReportForm(period) }
+            .setPositiveButton("Tutup", null)
+            .show()
     }
 
     private fun showCategoryTypes() {
@@ -115,9 +346,8 @@ class MainActivity : ComponentActivity() {
 
     private fun showCategories(type: TransactionType) {
         val categories = data.categories.filter { it.type == type }
-
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Kategori ${type.label.lowercase()}")
+            .setTitle("Kategori ${type.label.lowercase(locale)}")
             .setPositiveButton("Tambah kategori") { _, _ ->
                 showCategoryForm(type) { showCategories(type) }
             }
@@ -144,15 +374,11 @@ class MainActivity : ComponentActivity() {
                     }
                 } else {
                     confirmDelete(category.name) {
-                        val updated = try {
-                            CategoryFeature.delete(data, category)
+                        try {
+                            saveData(CategoryFeature.delete(data, category))
                         } catch (error: IllegalArgumentException) {
                             Toast.makeText(this, error.message, Toast.LENGTH_SHORT).show()
-                            showCategories(category.type)
-                            return@confirmDelete
                         }
-
-                        saveData(updated)
                         showCategories(category.type)
                     }
                 }
@@ -174,7 +400,7 @@ class MainActivity : ComponentActivity() {
         val action = if (existing == null) "Tambah" else "Ubah"
 
         showForm(
-            title = "$action kategori ${type.label.lowercase()}",
+            title = "$action kategori ${type.label.lowercase(locale)}",
             form = formLayout().apply { addView(input) },
             onSave = save@{
                 val updated = try {
@@ -248,7 +474,7 @@ class MainActivity : ComponentActivity() {
         val action = if (existing == null) "Catat" else "Ubah"
 
         showForm(
-            title = "$action ${type.label.lowercase()}",
+            title = "$action ${type.label.lowercase(locale)}",
             form = formLayout().apply {
                 addView(nameInput)
                 addView(amountInput)
@@ -268,9 +494,7 @@ class MainActivity : ComponentActivity() {
                     return@save false
                 }
 
-                val category = categoryInput.selectedItem as? Category
-                    ?: return@save false
-
+                val category = categoryInput.selectedItem as? Category ?: return@save false
                 val transaction = Transaction(
                     id = existing?.id ?: UUID.randomUUID().toString(),
                     name = name,
@@ -324,6 +548,7 @@ class MainActivity : ComponentActivity() {
         title: String,
         form: LinearLayout,
         onSave: () -> Boolean,
+        buttonLabel: String = "Simpan",
         onSaved: () -> Unit = {}
     ) {
         val scroll = ScrollView(this).apply { addView(form) }
@@ -331,7 +556,7 @@ class MainActivity : ComponentActivity() {
             .setTitle(title)
             .setView(scroll)
             .setNegativeButton("Batal", null)
-            .setPositiveButton("Simpan", null)
+            .setPositiveButton(buttonLabel, null)
             .show()
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -343,10 +568,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun formLayout(): LinearLayout {
-        val padding = (20 * resources.displayMetrics.density).toInt()
+        val spacing = (20 * resources.displayMetrics.density).toInt()
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(padding, padding / 2, padding, padding / 2)
+            setPadding(spacing, spacing / 2, spacing, spacing / 2)
         }
     }
 }
