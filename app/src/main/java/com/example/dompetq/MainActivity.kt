@@ -3,6 +3,10 @@ package com.example.dompetq
 import android.app.DatePickerDialog
 import android.os.Bundle
 import android.text.InputType
+import android.text.method.PasswordTransformationMethod
+import android.util.Log
+import android.util.Patterns
+import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -10,9 +14,11 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -22,6 +28,11 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.firestore.FirebaseFirestore
 import java.math.BigInteger
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -33,7 +44,6 @@ import java.util.Locale
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
-
     private data class Totals(
         val income: BigInteger,
         val expense: BigInteger
@@ -58,6 +68,19 @@ class MainActivity : ComponentActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var store: FinanceStore
     private lateinit var data: FinanceData
+    private val auth by lazy {
+        FirebaseApp.getApps(this).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+            ?.let { FirebaseAuth.getInstance(it) }
+    }
+    private val cloud by lazy { CloudFinanceStore(FirebaseFirestore.getInstance()) }
+    private val authListener = FirebaseAuth.AuthStateListener { active ->
+        if (active.currentUser?.uid != account?.uid) useAccount(active.currentUser)
+    }
+    private var account: FirebaseUser? = null
+    private var authInProgress = false
+    private val accountBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = setAccountPageVisible(false)
+    }
 
     private val locale = Locale.forLanguageTag("id-ID")
     private val dateFormat = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
@@ -79,13 +102,15 @@ class MainActivity : ComponentActivity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
-            binding.actionBar.isVisible = !insets.isVisible(WindowInsetsCompat.Type.ime())
+            binding.actionBar.isVisible = !accountBack.isEnabled &&
+                !insets.isVisible(WindowInsetsCompat.Type.ime())
             insets
         }
 
         store = FinanceStore(this)
-        data = store.load()
-
+        onBackPressedDispatcher.addCallback(this, accountBack)
+        bindAccountPage()
+        binding.btnAccount.setOnClickListener { setAccountPageVisible(true) }
         binding.btnCategories.setOnClickListener { showCategoryTypes() }
         binding.btnIncome.setOnClickListener {
             showTransactionForm(TransactionType.INCOME)
@@ -98,7 +123,23 @@ class MainActivity : ComponentActivity() {
         binding.btnSort.setOnClickListener { showTransactionSort() }
         binding.etSearch.doAfterTextChanged { renderTransactions() }
 
-        renderTransactions()
+        useAccount(auth?.currentUser)
+        if (savedInstanceState?.getBoolean("accountPage") == true) setAccountPageVisible(true)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("accountPage", accountBack.isEnabled)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        auth?.addAuthStateListener(authListener)
+    }
+
+    override fun onStop() {
+        auth?.removeAuthStateListener(authListener)
+        super.onStop()
     }
 
     override fun onResume() {
@@ -108,9 +149,140 @@ class MainActivity : ComponentActivity() {
 
     private fun saveData(updated: FinanceData) {
         store.save(updated)
+        displayData(updated)
+    }
+
+    private fun displayData(updated: FinanceData) {
         data = updated
         renderDashboard()
         renderTransactions()
+    }
+
+    private fun useAccount(user: FirebaseUser?) {
+        account = user
+        binding.btnAccount.setText(if (user == null) R.string.account_entry else R.string.account)
+        selectedFilter = allTransactions
+        selectedSort = TransactionSort.NEWEST
+        displayData(store.load())
+        binding.etSearch.text?.clear()
+        binding.tvCloudStatus.setText(R.string.local_mode)
+        renderAccountPage()
+
+        if (user == null) return
+        user.email?.let { email ->
+            cloud.saveProfile(user.uid, email).addOnFailureListener(this) {
+                if (account?.uid == user.uid) cloudError("Profil belum tersimpan di Firestore.", it)
+            }
+        }
+    }
+
+    private fun bindAccountPage() = with(binding.accountPanel) {
+        btnAccountBack.setOnClickListener { setAccountPageVisible(false) }
+        etAccountEmail.doAfterTextChanged {
+            emailField.error = null
+            tvAuthError.isVisible = false
+        }
+        etAccountPassword.doAfterTextChanged {
+            passwordField.error = null
+            tvAuthError.isVisible = false
+        }
+        btnSubmitAuth.setOnClickListener { submitAuth() }
+        etAccountPassword.setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_DONE) {
+                submitAuth()
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    private fun setAccountPageVisible(visible: Boolean) {
+        accountBack.isEnabled = visible
+        binding.accountPanel.root.isVisible = visible
+        binding.dashboard.isVisible = !visible
+        val keyboardVisible = ViewCompat.getRootWindowInsets(binding.root)
+            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        binding.actionBar.isVisible = !visible && !keyboardVisible
+        if (!visible) clearAccountPassword()
+        WindowCompat.getInsetsController(window, binding.root).hide(WindowInsetsCompat.Type.ime())
+    }
+
+    private fun clearAccountPassword() = with(binding.accountPanel.etAccountPassword) {
+        transformationMethod = PasswordTransformationMethod.getInstance()
+        text?.clear()
+    }
+
+    private fun renderAccountPage() = with(binding.accountPanel) {
+        val signedIn = account != null
+        authCard.isVisible = !signedIn && auth != null
+        tvAuthUnavailable.isVisible = auth == null
+        tvAccountTitle.text = account?.email ?: getString(R.string.app_name)
+        tvAccountSubtitle.text = if (signedIn) binding.tvCloudStatus.text
+            else getString(R.string.account_intro)
+        renderAuthControls()
+    }
+
+    private fun renderAuthControls() = with(binding.accountPanel) {
+        btnSubmitAuth.setText(if (authInProgress) R.string.auth_processing else R.string.sign_up_submit)
+        btnSubmitAuth.isEnabled = !authInProgress
+        emailField.isEnabled = !authInProgress
+        passwordField.isEnabled = !authInProgress
+        etAccountPassword.setAutofillHints("newPassword")
+    }
+
+    private fun submitAuth() {
+        val firebaseAuth = auth ?: return
+        if (authInProgress) return
+
+        val panel = binding.accountPanel
+        val email = panel.etAccountEmail.text.toString().trim()
+        val password = panel.etAccountPassword.text.toString()
+        panel.tvAuthError.isVisible = false
+
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            panel.emailField.error = getString(R.string.auth_invalid_email)
+            return
+        }
+        if (password.length < 6) {
+            panel.passwordField.error = getString(R.string.auth_short_password)
+            return
+        }
+
+        authInProgress = true
+        renderAuthControls()
+        WindowCompat.getInsetsController(window, binding.root).hide(WindowInsetsCompat.Type.ime())
+        val request = firebaseAuth.createUserWithEmailAndPassword(email, password)
+        request.addOnCompleteListener { result ->
+            if (isDestroyed) return@addOnCompleteListener
+
+            authInProgress = false
+            if (result.isSuccessful) {
+                panel.etAccountEmail.text?.clear()
+                clearAccountPassword()
+                val user = result.result.user
+                if (account?.uid != user?.uid) useAccount(user)
+            } else {
+                val message = if (result.exception is FirebaseNetworkException) {
+                    R.string.auth_network_error
+                } else {
+                    R.string.auth_sign_up_error
+                }
+                panel.tvAuthError.setText(message)
+                panel.tvAuthError.isVisible = true
+                Log.w("DompetQ", getString(message), result.exception)
+            }
+            renderAuthControls()
+        }
+    }
+
+    private fun cloudError(message: String, error: Exception?) {
+        Log.w("DompetQ", message, error)
+        toast(message)
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     private fun calculateTotals(
@@ -526,13 +698,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showTransactionActions(transaction: Transaction, type: TransactionType) {
+        val actions = arrayOf("Ubah", "Hapus")
         MaterialAlertDialogBuilder(this)
             .setTitle(transaction.name)
-            .setItems(arrayOf("Ubah", "Hapus")) { _, index ->
-                if (index == 0) {
-                    showTransactionForm(type, transaction)
-                } else {
-                    confirmDelete(transaction.name) {
+            .setItems(actions) { _, index ->
+                when (index) {
+                    0 -> showTransactionForm(type, transaction)
+                    1 -> confirmDelete(transaction.name) {
                         val transactions = data.transactions.filterNot {
                             it.id == transaction.id
                         }
