@@ -1,9 +1,17 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.DompetQ" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<resources>
+    <style name="Theme.DompetQ" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorBackground">@color/dashboard_background</item>
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/surface_tonal</item>
+        <item name="colorOnPrimaryContainer">@color/accent</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurfaceVariant">@color/surface_tonal</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">@color/outline_input</item>
+        <item name="colorOutlineVariant">@color/outline</item>
+        <item name="textInputOutlinedStyle">@style/Widget.DompetQ.Field</item>
     </style>
-
-    <style name="Theme.DompetQ" parent="Base.Theme.DompetQ" />
 </resources>

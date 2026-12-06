@@ -1,56 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
-    android:background="#F1EAF3"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="10dp">
+    android:orientation="vertical">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
 
-        <TextView
-            android:id="@+id/tvName"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="#29182E"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:id="@+id/ivTransactionType"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_tonal"
+            android:importantForAccessibility="no"
+            android:scaleType="center"
+            android:tint="@color/accent"
+            tools:src="@drawable/ic_outgoing" />
 
-        <TextView
-            android:id="@+id/tvDetail"
-            android:layout_width="match_parent"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="#5F4C62"
-            android:textSize="13sp" />
+            android:layout_weight="3"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                tools:text="Makan siang" />
+
+            <TextView
+                android:id="@+id/tvDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                tools:text="Makanan · 6 Des 2026" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvAmount"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:layout_marginStart="8dp"
+            android:layout_weight="2"
+            android:gravity="end"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            tools:text="−Rp28.000"
+            tools:textColor="@color/expense" />
+
+        <Button
+            android:id="@+id/btnActions"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/transaction_actions"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="⋮"
+            android:textColor="@color/text_secondary"
+            android:textSize="22sp" />
     </LinearLayout>
 
-    <Button
-        android:id="@+id/btnActions"
-        style="?android:attr/borderlessButtonStyle"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:contentDescription="Aksi transaksi"
-        android:minWidth="0dp"
-        android:padding="0dp"
-        android:text="⋮"
-        android:textColor="#29182E"
-        android:textSize="22sp" />
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="46dp"
+        android:background="@color/outline"
+        android:importantForAccessibility="no" />
 </LinearLayout>

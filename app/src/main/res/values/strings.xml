@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">DompetQ</string>
+    <string name="current_balance">Saldo saat ini</string>
+    <string name="month_summary">Ringkasan bulanan</string>
+    <string name="income">Pemasukan</string>
+    <string name="expense">Pengeluaran</string>
+    <string name="transaction_history">Riwayat transaksi</string>
+    <string name="search_transactions">Cari nama atau kategori</string>
+    <string name="filter_transactions">Filter</string>
+    <string name="sort_newest">Terbaru</string>
+    <string name="empty_transactions">Belum ada transaksi.</string>
+    <string name="categories">Kategori</string>
+    <string name="add_income">Masuk</string>
+    <string name="add_income_description">Catat pemasukan</string>
+    <string name="add_expense">Keluar</string>
+    <string name="add_expense_description">Catat pengeluaran</string>
+    <string name="report">Laporan</string>
+    <string name="report_description">Laporan bulanan</string>
+    <string name="transaction_actions">Aksi transaksi</string>
 </resources>

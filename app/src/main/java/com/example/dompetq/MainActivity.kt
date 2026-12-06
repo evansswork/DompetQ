@@ -1,13 +1,9 @@
 package com.example.dompetq
 
-import android.app.AlertDialog
 import android.app.DatePickerDialog
-import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
 import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
@@ -15,12 +11,17 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.example.dompetq.databinding.ActivityMainBinding
 import com.example.dompetq.databinding.ItemTransactionBinding
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import java.math.BigInteger
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -76,7 +77,9 @@ class MainActivity : ComponentActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+            binding.actionBar.isVisible = !insets.isVisible(WindowInsetsCompat.Type.ime())
             insets
         }
 
@@ -147,8 +150,8 @@ class MainActivity : ComponentActivity() {
 
         binding.tvBalance.text = formatRupiah(current.balance)
         binding.tvDashboardMonth.text = period.format(monthFormat)
-        binding.tvDashboardIncome.text = "Pemasukan  ${formatRupiah(monthly.income)}"
-        binding.tvDashboardExpense.text = "Pengeluaran  ${formatRupiah(monthly.expense)}"
+        binding.tvDashboardIncome.text = formatRupiah(monthly.income)
+        binding.tvDashboardExpense.text = formatRupiah(monthly.expense)
     }
 
     private fun renderTransactions() {
@@ -165,7 +168,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val filter = selectedFilter
-        binding.btnFilter.text = if (filter.type == null) "Filter" else filter.label
+        binding.btnFilter.text = if (filter.type == null) getString(R.string.filter_transactions) else filter.label
         binding.btnSort.text = selectedSort.label
 
         val matches = data.transactions.asReversed().filter { transaction ->
@@ -188,14 +191,15 @@ class MainActivity : ComponentActivity() {
         binding.transactionList.removeAllViews()
         binding.tvEmpty.isVisible = transactions.isEmpty()
         binding.tvEmpty.text = if (data.transactions.isEmpty()) {
-            "Belum ada transaksi."
+            getString(R.string.empty_transactions)
         } else {
             "Tidak ada transaksi yang cocok."
         }
 
         for (transaction in transactions) {
             val category = categories.getValue(transaction.categoryId)
-            val sign = if (category.type == TransactionType.INCOME) "+" else "−"
+            val isIncome = category.type == TransactionType.INCOME
+            val sign = if (isIncome) "+" else "−"
             val amount = formatRupiah(BigInteger.valueOf(transaction.amount))
             val date = LocalDate.parse(transaction.date).format(dateFormat)
             val row = ItemTransactionBinding.inflate(
@@ -207,7 +211,8 @@ class MainActivity : ComponentActivity() {
             row.tvName.text = transaction.name
             row.tvDetail.text = "${category.name} · $date"
             row.tvAmount.text = "$sign$amount"
-            row.tvAmount.setTextColor(Color.parseColor("#62486D"))
+            row.tvAmount.setTextColor(getColor(if (isIncome) R.color.income else R.color.expense))
+            row.ivTransactionType.setImageResource(if (isIncome) R.drawable.ic_incoming else R.drawable.ic_outgoing)
             row.btnActions.contentDescription = "Aksi ${transaction.name}"
             row.btnActions.setOnClickListener {
                 showTransactionActions(transaction, category.type)
@@ -234,7 +239,7 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("Filter transaksi")
             .setSingleChoiceItems(
                 filters.map { it.label }.toTypedArray(),
@@ -251,7 +256,7 @@ class MainActivity : ComponentActivity() {
     private fun showTransactionSort() {
         val options = TransactionSort.values()
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("Urutkan transaksi")
             .setSingleChoiceItems(
                 options.map { it.label }.toTypedArray(),
@@ -281,7 +286,7 @@ class MainActivity : ComponentActivity() {
             setSelection(initialPeriod.monthValue - 1)
         }
 
-        val yearInput = EditText(this).apply {
+        val yearInput = TextInputEditText(this).apply {
             hint = "Tahun"
             inputType = InputType.TYPE_CLASS_NUMBER
             setSingleLine()
@@ -295,7 +300,7 @@ class MainActivity : ComponentActivity() {
             form = formLayout().apply {
                 addView(monthLabel)
                 addView(monthInput)
-                addView(yearInput)
+                addView(outlinedField(yearInput))
             },
             buttonLabel = "Lihat laporan",
             onSave = save@{
@@ -324,7 +329,7 @@ class MainActivity : ComponentActivity() {
             Selisih  ${formatRupiah(totals.balance)}
         """.trimIndent()
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(period.format(monthFormat))
             .setMessage(summary)
             .setNeutralButton("Ubah periode") { _, _ -> showMonthlyReportForm(period) }
@@ -335,7 +340,7 @@ class MainActivity : ComponentActivity() {
     private fun showCategoryTypes() {
         val types = TransactionType.values()
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("Jenis kategori")
             .setItems(types.map { it.label }.toTypedArray()) { _, index ->
                 showCategories(types[index])
@@ -346,7 +351,7 @@ class MainActivity : ComponentActivity() {
 
     private fun showCategories(type: TransactionType) {
         val categories = data.categories.filter { it.type == type }
-        val dialog = AlertDialog.Builder(this)
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Kategori ${type.label.lowercase(locale)}")
             .setPositiveButton("Tambah kategori") { _, _ ->
                 showCategoryForm(type) { showCategories(type) }
@@ -365,7 +370,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showCategoryActions(category: Category) {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(category.name)
             .setItems(arrayOf("Ubah nama", "Hapus")) { _, index ->
                 if (index == 0) {
@@ -392,7 +397,7 @@ class MainActivity : ComponentActivity() {
         existing: Category? = null,
         onSaved: () -> Unit
     ) {
-        val input = EditText(this).apply {
+        val input = TextInputEditText(this).apply {
             hint = "Nama kategori"
             setSingleLine()
             setText(existing?.name.orEmpty())
@@ -401,7 +406,7 @@ class MainActivity : ComponentActivity() {
 
         showForm(
             title = "$action kategori ${type.label.lowercase(locale)}",
-            form = formLayout().apply { addView(input) },
+            form = formLayout().apply { addView(outlinedField(input)) },
             onSave = save@{
                 val updated = try {
                     CategoryFeature.save(data, type, input.text.toString(), existing)
@@ -429,13 +434,13 @@ class MainActivity : ComponentActivity() {
 
         var date = existing?.let { LocalDate.parse(it.date) } ?: LocalDate.now()
 
-        val nameInput = EditText(this).apply {
+        val nameInput = TextInputEditText(this).apply {
             hint = "Nama transaksi"
             setSingleLine()
             setText(existing?.name.orEmpty())
         }
 
-        val amountInput = EditText(this).apply {
+        val amountInput = TextInputEditText(this).apply {
             hint = "Nominal rupiah"
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(existing?.amount?.toString().orEmpty())
@@ -454,8 +459,11 @@ class MainActivity : ComponentActivity() {
             setSelection(selectedIndex.coerceAtLeast(0))
         }
 
-        val dateButton = Button(this).apply {
-            isAllCaps = false
+        val dateButton = MaterialButton(
+            this,
+            null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle
+        ).apply {
             text = date.format(dateFormat)
             setOnClickListener {
                 DatePickerDialog(
@@ -476,8 +484,8 @@ class MainActivity : ComponentActivity() {
         showForm(
             title = "$action ${type.label.lowercase(locale)}",
             form = formLayout().apply {
-                addView(nameInput)
-                addView(amountInput)
+                addView(outlinedField(nameInput))
+                addView(outlinedField(amountInput))
                 addView(categoryInput)
                 addView(dateButton)
             },
@@ -518,7 +526,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showTransactionActions(transaction: Transaction, type: TransactionType) {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(transaction.name)
             .setItems(arrayOf("Ubah", "Hapus")) { _, index ->
                 if (index == 0) {
@@ -537,7 +545,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun confirmDelete(name: String, onConfirm: () -> Unit) {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle("Hapus $name?")
             .setNegativeButton("Batal", null)
             .setPositiveButton("Hapus") { _, _ -> onConfirm() }
@@ -552,7 +560,7 @@ class MainActivity : ComponentActivity() {
         onSaved: () -> Unit = {}
     ) {
         val scroll = ScrollView(this).apply { addView(form) }
-        val dialog = AlertDialog.Builder(this)
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(title)
             .setView(scroll)
             .setNegativeButton("Batal", null)
@@ -572,6 +580,27 @@ class MainActivity : ComponentActivity() {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(spacing, spacing / 2, spacing, spacing / 2)
+        }
+    }
+
+    private fun outlinedField(input: TextInputEditText): TextInputLayout {
+        val density = resources.displayMetrics.density
+        val spacing = (12 * density).toInt()
+        input.background = null
+        input.minHeight = (56 * density).toInt()
+        input.setPaddingRelative(spacing, input.paddingTop, spacing, input.paddingBottom)
+        return TextInputLayout(
+            this,
+            null,
+            com.google.android.material.R.attr.textInputOutlinedStyle
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = spacing
+            }
+            addView(input)
         }
     }
 }

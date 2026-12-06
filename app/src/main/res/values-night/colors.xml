@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dashboard_background">#191729</color>
+    <color name="surface">#211E32</color>
+    <color name="surface_tonal">#30284D</color>
+    <color name="text_primary">#F4F0FF</color>
+    <color name="text_secondary">#C5BED8</color>
+    <color name="outline">#413952</color>
+    <color name="outline_input">#9D92B5</color>
+    <color name="accent">#C8BCFF</color>
+    <color name="on_accent">#271768</color>
+    <color name="balance_background">#4937A2</color>
+    <color name="on_balance">#FFFFFFFF</color>
+    <color name="income">#85DBB0</color>
+    <color name="expense">#FFA3B1</color>
+</resources>
