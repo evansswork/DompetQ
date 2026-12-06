@@ -180,6 +180,12 @@ class MainActivity : ComponentActivity() {
 
     private fun bindAccountPage() = with(binding.accountPanel) {
         btnAccountBack.setOnClickListener { setAccountPageVisible(false) }
+        btnSignOut.setOnClickListener {
+            auth?.signOut()
+            authMode.check(R.id.btnSignInMode)
+            useAccount(null)
+            setAccountPageVisible(false)
+        }
         authMode.addOnButtonCheckedListener { _, _, checked ->
             if (checked) {
                 passwordField.error = null
@@ -224,6 +230,7 @@ class MainActivity : ComponentActivity() {
 
     private fun renderAccountPage() = with(binding.accountPanel) {
         val signedIn = account != null
+        signedInContent.isVisible = signedIn
         authCard.isVisible = !signedIn && auth != null
         tvAuthUnavailable.isVisible = auth == null
         tvAccountTitle.text = account?.email ?: getString(R.string.app_name)

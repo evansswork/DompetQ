@@ -26,6 +26,7 @@
     <string name="sign_up">Daftar</string>
     <string name="sign_in_submit">Masuk ke akun</string>
     <string name="sign_up_submit">Buat akun</string>
+    <string name="sign_out">Keluar dari akun</string>
     <string name="account_email">Alamat email</string>
     <string name="account_password">Kata sandi</string>
     <string name="auth_processing">Memproses akun…</string>

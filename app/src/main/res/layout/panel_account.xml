@@ -211,6 +211,24 @@
                 android:textAppearance="@style/TextAppearance.DompetQ.Label"
                 android:visibility="gone" />
 
+            <LinearLayout
+                android:id="@+id/signedInContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSignOut"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:minHeight="48dp"
+                    android:text="@string/sign_out" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
