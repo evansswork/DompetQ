@@ -18,17 +18,22 @@
     <string name="report_description">Laporan bulanan</string>
     <string name="transaction_actions">Aksi transaksi</string>
     <string name="account">Akun</string>
-    <string name="account_entry">Daftar</string>
+    <string name="account_entry">Login/Daftar</string>
     <string name="local_mode">Data lokal · tersimpan di perangkat</string>
     <string name="back_to_dashboard">Kembali ke beranda</string>
-    <string name="account_intro">Daftar dengan alamat email untuk membuat akun DompetQ.</string>
+    <string name="account_intro">Masuk atau daftar dengan alamat email untuk mengelola akun DompetQ.</string>
+    <string name="sign_in">Masuk</string>
+    <string name="sign_up">Daftar</string>
+    <string name="sign_in_submit">Masuk ke akun</string>
     <string name="sign_up_submit">Buat akun</string>
     <string name="account_email">Alamat email</string>
     <string name="account_password">Kata sandi</string>
     <string name="auth_processing">Memproses akun…</string>
     <string name="auth_invalid_email">Masukkan alamat email yang valid.</string>
+    <string name="auth_empty_password">Isi kata sandi.</string>
     <string name="auth_short_password">Gunakan minimal 6 karakter.</string>
     <string name="auth_network_error">Firebase tidak terjangkau. Coba lagi.</string>
+    <string name="auth_sign_in_error">Gagal masuk. Periksa email dan kata sandi.</string>
     <string name="auth_sign_up_error">Gagal membuat akun. Periksa email dan kata sandi.</string>
     <string name="auth_unavailable">Layanan akun belum tersedia. Data lokal bisa dibuka dari beranda.</string>
 </resources>

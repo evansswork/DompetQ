@@ -124,12 +124,14 @@ class MainActivity : ComponentActivity() {
         binding.etSearch.doAfterTextChanged { renderTransactions() }
 
         useAccount(auth?.currentUser)
+        binding.accountPanel.authMode.check(savedInstanceState?.getInt("authMode") ?: R.id.btnSignInMode)
         if (savedInstanceState?.getBoolean("accountPage") == true) setAccountPageVisible(true)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean("accountPage", accountBack.isEnabled)
+        outState.putInt("authMode", binding.accountPanel.authMode.checkedButtonId)
     }
 
     override fun onStart() {
@@ -178,6 +180,13 @@ class MainActivity : ComponentActivity() {
 
     private fun bindAccountPage() = with(binding.accountPanel) {
         btnAccountBack.setOnClickListener { setAccountPageVisible(false) }
+        authMode.addOnButtonCheckedListener { _, _, checked ->
+            if (checked) {
+                passwordField.error = null
+                tvAuthError.isVisible = false
+                renderAuthControls()
+            }
+        }
         etAccountEmail.doAfterTextChanged {
             emailField.error = null
             tvAuthError.isVisible = false
@@ -224,11 +233,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun renderAuthControls() = with(binding.accountPanel) {
-        btnSubmitAuth.setText(if (authInProgress) R.string.auth_processing else R.string.sign_up_submit)
+        val register = authMode.checkedButtonId == R.id.btnSignUpMode
+        btnSubmitAuth.setText(when {
+            authInProgress -> R.string.auth_processing
+            register -> R.string.sign_up_submit
+            else -> R.string.sign_in_submit
+        })
         btnSubmitAuth.isEnabled = !authInProgress
+        btnSignInMode.isEnabled = !authInProgress
+        btnSignUpMode.isEnabled = !authInProgress
         emailField.isEnabled = !authInProgress
         passwordField.isEnabled = !authInProgress
-        etAccountPassword.setAutofillHints("newPassword")
+        etAccountPassword.setAutofillHints(if (register) "newPassword" else "password")
     }
 
     private fun submitAuth() {
@@ -236,6 +252,7 @@ class MainActivity : ComponentActivity() {
         if (authInProgress) return
 
         val panel = binding.accountPanel
+        val register = panel.authMode.checkedButtonId == R.id.btnSignUpMode
         val email = panel.etAccountEmail.text.toString().trim()
         val password = panel.etAccountPassword.text.toString()
         panel.tvAuthError.isVisible = false
@@ -244,15 +261,21 @@ class MainActivity : ComponentActivity() {
             panel.emailField.error = getString(R.string.auth_invalid_email)
             return
         }
-        if (password.length < 6) {
-            panel.passwordField.error = getString(R.string.auth_short_password)
+        if (password.isEmpty() || (register && password.length < 6)) {
+            panel.passwordField.error = getString(
+                if (register) R.string.auth_short_password else R.string.auth_empty_password
+            )
             return
         }
 
         authInProgress = true
         renderAuthControls()
         WindowCompat.getInsetsController(window, binding.root).hide(WindowInsetsCompat.Type.ime())
-        val request = firebaseAuth.createUserWithEmailAndPassword(email, password)
+        val request = if (register) {
+            firebaseAuth.createUserWithEmailAndPassword(email, password)
+        } else {
+            firebaseAuth.signInWithEmailAndPassword(email, password)
+        }
         request.addOnCompleteListener { result ->
             if (isDestroyed) return@addOnCompleteListener
 
@@ -263,10 +286,10 @@ class MainActivity : ComponentActivity() {
                 val user = result.result.user
                 if (account?.uid != user?.uid) useAccount(user)
             } else {
-                val message = if (result.exception is FirebaseNetworkException) {
-                    R.string.auth_network_error
-                } else {
-                    R.string.auth_sign_up_error
+                val message = when {
+                    result.exception is FirebaseNetworkException -> R.string.auth_network_error
+                    register -> R.string.auth_sign_up_error
+                    else -> R.string.auth_sign_in_error
                 }
                 panel.tvAuthError.setText(message)
                 panel.tvAuthError.isVisible = true

@@ -112,6 +112,33 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/authMode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:checkedButton="@id/btnSignInMode"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSignInMode"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:minHeight="48dp"
+                            android:text="@string/sign_in" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSignUpMode"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:minHeight="48dp"
+                            android:text="@string/sign_up" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/emailField"
                         style="@style/Widget.DompetQ.Field"
@@ -168,7 +195,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:minHeight="52dp"
-                        android:text="@string/sign_up_submit"
+                        android:text="@string/sign_in_submit"
                         app:cornerRadius="16dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
