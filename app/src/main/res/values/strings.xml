@@ -21,7 +21,7 @@
     <string name="account_entry">Login/Daftar</string>
     <string name="local_mode">Data lokal · tersimpan di perangkat</string>
     <string name="back_to_dashboard">Kembali ke beranda</string>
-    <string name="account_intro">Masuk atau daftar dengan alamat email untuk mengelola akun DompetQ.</string>
+    <string name="account_intro">Sinkronkan transaksi untuk membukanya kembali di perangkat lain.</string>
     <string name="sign_in">Masuk</string>
     <string name="sign_up">Daftar</string>
     <string name="sign_in_submit">Masuk ke akun</string>
@@ -37,4 +37,10 @@
     <string name="auth_sign_in_error">Gagal masuk. Periksa email dan kata sandi.</string>
     <string name="auth_sign_up_error">Gagal membuat akun. Periksa email dan kata sandi.</string>
     <string name="auth_unavailable">Layanan akun belum tersedia. Data lokal bisa dibuka dari beranda.</string>
+    <string name="cloud_loading">Memuat transaksi akun…</string>
+    <string name="cloud_pending">Perubahan menunggu sinkronisasi</string>
+    <string name="cloud_cached">Data akun dari cache</string>
+    <string name="cloud_synced">Data akun tersinkron</string>
+    <string name="cloud_failed">Data akun gagal dimuat</string>
+    <string name="cloud_write_confirmed">Perubahan tersinkron ke Firestore.</string>
 </resources>

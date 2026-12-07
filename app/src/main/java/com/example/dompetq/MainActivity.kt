@@ -33,6 +33,7 @@ import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import java.math.BigInteger
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -77,6 +78,8 @@ class MainActivity : ComponentActivity() {
         if (active.currentUser?.uid != account?.uid) useAccount(active.currentUser)
     }
     private var account: FirebaseUser? = null
+    private var cloudListener: ListenerRegistration? = null
+    private var cloudReady = false
     private var authInProgress = false
     private val accountBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = setAccountPageVisible(false)
@@ -144,13 +147,29 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    override fun onDestroy() {
+        cloudListener?.remove()
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
         renderDashboard()
     }
 
     private fun saveData(updated: FinanceData) {
-        store.save(updated)
+        val user = account
+        if (user == null) {
+            store.save(updated)
+        } else {
+            cloud.save(user.uid, data, updated)
+                .addOnSuccessListener(this) {
+                    if (account?.uid == user.uid) toast(getString(R.string.cloud_write_confirmed))
+                }
+                .addOnFailureListener(this) {
+                    if (account?.uid == user.uid) cloudError("Gagal menyimpan perubahan ke Firestore.", it)
+                }
+        }
         displayData(updated)
     }
 
@@ -161,21 +180,66 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun useAccount(user: FirebaseUser?) {
+        cloudListener?.remove()
+        cloudListener = null
         account = user
+        binding.btnFilter.isVisible = user == null
         binding.btnAccount.setText(if (user == null) R.string.account_entry else R.string.account)
+        cloudReady = false
         selectedFilter = allTransactions
         selectedSort = TransactionSort.NEWEST
-        displayData(store.load())
+        displayData(if (user == null) store.load() else FinanceData())
         binding.etSearch.text?.clear()
-        binding.tvCloudStatus.setText(R.string.local_mode)
-        renderAccountPage()
+        updateCloudControls()
 
+        setCloudStatus(if (user == null) R.string.local_mode else R.string.cloud_loading)
+        renderAccountPage()
         if (user == null) return
+
+        observeAccount(user.uid)
         user.email?.let { email ->
             cloud.saveProfile(user.uid, email).addOnFailureListener(this) {
                 if (account?.uid == user.uid) cloudError("Profil belum tersimpan di Firestore.", it)
             }
         }
+    }
+
+    private fun observeAccount(uid: String) {
+        cloudListener = cloud.observe(uid, onData = { updated, fromCache, pending ->
+            if (account?.uid == uid && !isDestroyed) {
+                cloudReady = cloudReady || !fromCache ||
+                    updated.categories.isNotEmpty() || updated.transactions.isNotEmpty()
+                setCloudStatus(when {
+                    pending -> R.string.cloud_pending
+                    fromCache -> R.string.cloud_cached
+                    else -> R.string.cloud_synced
+                })
+                displayData(updated)
+                updateCloudControls()
+            }
+        }, onError = {
+            if (account?.uid == uid && !isDestroyed) {
+                cloudListener?.remove()
+                cloudListener = null
+                cloudReady = false
+                updateCloudControls()
+                setCloudStatus(R.string.cloud_failed)
+                cloudError("Gagal membaca transaksi dari Firestore.", it)
+            }
+        })
+    }
+
+    private fun updateCloudControls() {
+        val editable = account == null || cloudReady
+        binding.btnCategories.isEnabled = editable
+        binding.btnIncome.isEnabled = editable
+        binding.btnExpense.isEnabled = editable
+        binding.btnReport.isEnabled = editable
+    }
+
+    private fun setCloudStatus(message: Int) {
+        binding.tvCloudStatus.setText(message)
+        if (account != null) binding.accountPanel.tvAccountSubtitle.setText(message)
     }
 
     private fun bindAccountPage() = with(binding.accountPanel) {
@@ -728,6 +792,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showTransactionActions(transaction: Transaction, type: TransactionType) {
+        val user = account
+        if (user != null && !cloudReady) {
+            toast("Muat ulang transaksi akun terlebih dahulu.")
+            return
+        }
         val actions = arrayOf("Ubah", "Hapus")
         MaterialAlertDialogBuilder(this)
             .setTitle(transaction.name)
