@@ -185,7 +185,6 @@ class MainActivity : ComponentActivity() {
         cloudListener?.remove()
         cloudListener = null
         account = user
-        binding.btnFilter.isVisible = user == null
         binding.btnAccount.setText(if (user == null) R.string.account_entry else R.string.account)
         cloudReady = false
         selectedFilter = allTransactions
