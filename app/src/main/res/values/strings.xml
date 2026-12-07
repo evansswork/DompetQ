@@ -42,5 +42,10 @@
     <string name="cloud_cached">Data akun dari cache</string>
     <string name="cloud_synced">Data akun tersinkron</string>
     <string name="cloud_failed">Data akun gagal dimuat</string>
+    <string name="account_sync">Sinkronisasi</string>
     <string name="cloud_write_confirmed">Perubahan tersinkron ke Firestore.</string>
+    <string name="cloud_import_confirmed">%1$d transaksi tersimpan di Firestore.</string>
+    <string name="account_refresh">Muat ulang dari Firestore</string>
+    <string name="account_sync_device">Sinkronkan ke Firestore</string>
+    <string name="account_sync_hint">Pilih satu atau semua transaksi untuk disalin dari perangkat ke akun ini.</string>
 </resources>

@@ -220,6 +220,53 @@
                 android:visibility="gone"
                 tools:visibility="visible">
 
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.DompetQ.SummaryCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:accessibilityHeading="true"
+                            android:text="@string/account_sync"
+                            android:textAppearance="@style/TextAppearance.DompetQ.Section" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRefreshAccount"
+                            style="@style/Widget.Material3.Button"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:minHeight="52dp"
+                            android:text="@string/account_refresh"
+                            app:cornerRadius="16dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSyncDevice"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:minHeight="52dp"
+                            android:text="@string/account_sync_device"
+                            app:cornerRadius="16dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/account_sync_hint"
+                            android:textAppearance="@style/TextAppearance.DompetQ.Label" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSignOut"
                     style="@style/Widget.Material3.Button.TextButton"

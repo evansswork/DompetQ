@@ -1,11 +1,13 @@
 package com.example.dompetq
 
 import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -33,6 +35,11 @@ class CloudFinanceStore(private val db: FirebaseFirestore) {
         }
     }
 
+    fun refreshAll(uid: String): Task<QuerySnapshot> = records(uid).get(Source.SERVER)
+
+    fun refreshOne(uid: String, id: String): Task<DocumentSnapshot> =
+        records(uid).document(id).get(Source.SERVER)
+
     fun save(uid: String, before: FinanceData, after: FinanceData): Task<Void> {
         val collection = records(uid)
         val previous = before.documents()
@@ -45,6 +52,35 @@ class CloudFinanceStore(private val db: FirebaseFirestore) {
             if (record != previous[id]) batch.set(collection.document(id), record)
         }
         return batch.commit()
+    }
+
+    fun importLocal(
+        uid: String,
+        localCategories: List<Category>,
+        transactions: List<Transaction>,
+        accountCategories: List<Category>
+    ): Task<Void> {
+        val categories = localCategories.associateBy { it.id }
+        val matchedCategories = accountCategories.associateBy { it.id }
+        val newCategories = mutableMapOf<String, Category>()
+
+        val selected = transactions.map { transaction ->
+            val local = categories.getValue(transaction.categoryId)
+            val match = matchedCategories[local.id]
+                ?: accountCategories.firstOrNull {
+                    it.type == local.type && it.name.equals(local.name, ignoreCase = true)
+                }
+            if (match == null) newCategories[local.id] = local
+            transaction.copy(categoryId = match?.id ?: local.id)
+        }
+
+        // Each batch includes at most 200 transactions and their 200 category documents.
+        return selected.chunked(200).fold(Tasks.forResult<Void>(null)) { previous, group ->
+            previous.onSuccessTask {
+                val groupCategories = group.mapNotNull { newCategories[it.categoryId] }.distinct()
+                save(uid, FinanceData(), FinanceData(groupCategories, group))
+            }
+        }
     }
 
     private fun user(uid: String) = db.collection("users").document(uid)

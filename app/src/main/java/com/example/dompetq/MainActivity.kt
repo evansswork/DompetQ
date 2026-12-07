@@ -32,8 +32,10 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.QuerySnapshot
 import java.math.BigInteger
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -235,6 +237,7 @@ class MainActivity : ComponentActivity() {
         binding.btnIncome.isEnabled = editable
         binding.btnExpense.isEnabled = editable
         binding.btnReport.isEnabled = editable
+        binding.accountPanel.btnSyncDevice.isEnabled = cloudReady
     }
 
     private fun setCloudStatus(message: Int) {
@@ -244,6 +247,8 @@ class MainActivity : ComponentActivity() {
 
     private fun bindAccountPage() = with(binding.accountPanel) {
         btnAccountBack.setOnClickListener { setAccountPageVisible(false) }
+        btnRefreshAccount.setOnClickListener { account?.uid?.let { refreshAccount(it) } }
+        btnSyncDevice.setOnClickListener { account?.uid?.let { showLocalSync(it) } }
         btnSignOut.setOnClickListener {
             auth?.signOut()
             authMode.check(R.id.btnSignInMode)
@@ -368,6 +373,72 @@ class MainActivity : ComponentActivity() {
             }
             renderAuthControls()
         }
+    }
+
+    private fun refreshAccount(uid: String, transaction: Transaction? = null) {
+        val refreshed = if (transaction == null) {
+            cloud.refreshAll(uid)
+        } else {
+            cloud.refreshOne(uid, transaction.id)
+        }
+        refreshed.addOnSuccessListener(this) { snapshot ->
+            if (account?.uid == uid) {
+                if (cloudListener == null) observeAccount(uid)
+                val pending = when (snapshot) {
+                    is QuerySnapshot -> snapshot.metadata.hasPendingWrites()
+                    is DocumentSnapshot -> snapshot.metadata.hasPendingWrites()
+                    else -> false
+                }
+                toast(if (pending) "Perubahan masih menunggu sinkronisasi." else "Data akun diperbarui.")
+            }
+        }.addOnFailureListener(this) {
+            if (account?.uid == uid) cloudError("Gagal mengambil data dari Firestore.", it)
+        }
+    }
+
+    private fun showLocalSync(uid: String) {
+        if (!cloudReady) {
+            toast("Muat transaksi akun sebelum menyalin data lokal.")
+            return
+        }
+        val local = store.load()
+        val transactions = local.transactions.asReversed()
+        if (transactions.isEmpty()) {
+            toast("Belum ada transaksi lokal untuk disinkronkan.")
+            return
+        }
+        val labels = listOf("Semua transaksi lokal (${transactions.size})") + transactions.map {
+            "${it.name} · ${LocalDate.parse(it.date).format(dateFormat)} · ${formatRupiah(BigInteger.valueOf(it.amount))}"
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.account_sync_device)
+            .setItems(labels.toTypedArray()) { _, index ->
+                val selected = if (index == 0) transactions else listOf(transactions[index - 1])
+                confirmLocalSync(uid, local.categories, selected)
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun confirmLocalSync(uid: String, categories: List<Category>, transactions: List<Transaction>) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Sinkronkan ${transactions.size} transaksi?")
+            .setMessage("Transaksi lokal disalin ke akun ini. Transaksi dengan ID yang sama akan diperbarui.")
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Sinkronkan") { _, _ ->
+                if (account?.uid == uid) {
+                    cloud.importLocal(uid, categories, transactions, data.categories)
+                        .addOnSuccessListener(this) {
+                            if (account?.uid == uid) {
+                                toast(getString(R.string.cloud_import_confirmed, transactions.size))
+                            }
+                        }
+                        .addOnFailureListener(this) {
+                            if (account?.uid == uid) cloudError("Sinkronisasi belum selesai. Coba lagi.", it)
+                        }
+                }
+            }
+            .show()
     }
 
     private fun cloudError(message: String, error: Exception?) {
@@ -797,7 +868,11 @@ class MainActivity : ComponentActivity() {
             toast("Muat ulang transaksi akun terlebih dahulu.")
             return
         }
-        val actions = arrayOf("Ubah", "Hapus")
+        val actions = if (user == null) {
+            arrayOf("Ubah", "Hapus")
+        } else {
+            arrayOf("Ubah", "Hapus", getString(R.string.account_refresh))
+        }
         MaterialAlertDialogBuilder(this)
             .setTitle(transaction.name)
             .setItems(actions) { _, index ->
@@ -809,6 +884,7 @@ class MainActivity : ComponentActivity() {
                         }
                         saveData(data.copy(transactions = transactions))
                     }
+                    2 -> if (user != null) refreshAccount(user.uid, transaction)
                 }
             }
             .setNegativeButton("Batal", null)
